@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 import qtawesome as qta
 
 from app.core import board_store
+from app.core import camera_store
 from app.core import settings_store
 from app.core.models import is_speaker
 from app.ui.overlay_dialog import OverlayDialog
@@ -364,20 +365,20 @@ class SettingsDialog(OverlayDialog):
 
     def _build_features_page(self) -> QScrollArea:
         """应用功能：开机自启动、默认指挥的音箱、系统托盘、托盘方式启动、隐藏无功能设备。"""
-        # ── 开机自启动（写注册表 HKCU Run，默认关闭） ──
+        # ── 开机自启动（写 LaunchAgent，默认关闭） ──
         self._autostart_item, self._autostart_label, self._autostart_desc, autostart_row = \
             self._make_item("开机自启动", "")
         self._autostart_toggle = themed_switch()
-        # 自启动仅构建版支持：开发模式置灰并提示，保存时清理残留注册项
+        # 自启动仅构建版支持：开发模式置灰并提示，保存时清理残留配置
         self._autostart_supported = settings_store.autostart_supported()
         if self._autostart_supported:
             self._autostart_desc.setText(
-                "开启后，Windows 登录时自动启动米家（可与「以系统托盘方式启动」搭配静默运行）")
+                "开启后，macOS 登录时自动启动米家（可与「以菜单栏方式启动」搭配静默运行）")
             self._autostart_toggle.setChecked(settings_store.get_autostart())
         else:
             self._autostart_desc.setText(
-                "仅构建版（build.ps1 产物 dist/MiHome-Windows.exe）支持；当前为源码运行模式，"
-                "保存设置时将清除残留的自启动注册项")
+                "仅构建版（dist/MiHome-macOS.app）支持；当前为源码运行模式，"
+                "保存设置时将清除残留的自启动配置")
         _sync_switch(self._autostart_toggle)
         self._autostart_toggle.setEnabled(self._autostart_supported)
         autostart_row.addWidget(self._autostart_toggle)
@@ -469,10 +470,21 @@ class SettingsDialog(OverlayDialog):
         _sync_switch(self._update_toggle)
         update_row.addWidget(self._update_toggle)
 
+        # ── 米家新消息弱提醒 ──
+        self._camera_notify_item, self._camera_notify_label, \
+            self._camera_notify_desc, notify_row = self._make_item(
+                "米家新消息提醒",
+                "云端只告知「有新消息」，不含摄像头画面或具体事件；点击通知将尝试打开米家 APP，"
+                "未安装时打开米家网页版")
+        self._camera_notify_toggle = themed_switch()
+        self._camera_notify_toggle.setChecked(camera_store.get_notify_enabled())
+        _sync_switch(self._camera_notify_toggle)
+        notify_row.addWidget(self._camera_notify_toggle)
+
         return self._build_scroll([
             self._autostart_item, self._speaker_item, self._tray_item,
             self._start_min_item, self._board_item, self._hide_off_item,
-            self._hide_item, self._update_item,
+            self._hide_item, self._update_item, self._camera_notify_item,
         ])
 
     # ---------- 分类切换 ----------
@@ -787,6 +799,7 @@ class SettingsDialog(OverlayDialog):
         board_store.set_enabled(self._board_toggle.isChecked())
         settings_store.set_show_scene_tab(self._scene_toggle.isChecked())
         settings_store.set_check_update_enabled(self._update_toggle.isChecked())
+        camera_store.set_notify_enabled(self._camera_notify_toggle.isChecked())
         settings_store.set_theme_mode(self._pending_mode)
         # 主题色：与默认绿相同时存空串，保留"跟随默认"的语义
         accent = (self._pending_accent or "").lower()

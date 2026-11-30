@@ -19,6 +19,7 @@ import json
 import logging
 import re
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -211,6 +212,21 @@ class MijiaService:
             self._api._complete_qr_login(login_data)
         except Exception as exc:
             raise _wrap_error(exc, "扫码登录未完成") from exc
+
+    @_serialized
+    def has_new_messages(self) -> bool:
+        """云端是否有新消息。
+
+        上游 `/v2/message/v2/check_new_msg` 只返回布尔值，不携带消息内容、
+        设备 DID 或图片链接，因此只能做弱提醒，不能展示具体摄像头事件。
+        网络失败按「无新消息」处理，避免反复弹通知。
+        """
+        try:
+            return bool(self._api.check_new_msg(
+                begin_at=int(time.time()) - 60 * 60))
+        except Exception as exc:
+            logger.warning("检查米家新消息失败: %s", exc)
+            return False
 
     # ---------- 设备列表 ----------
 

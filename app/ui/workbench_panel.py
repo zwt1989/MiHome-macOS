@@ -16,6 +16,7 @@ from PySide6.QtCore import QParallelAnimationGroup, QPropertyAnimation, QTimer, 
 from PySide6.QtCore import QEasingCurve
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
+    QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -25,16 +26,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.core import name_override_store, workbench_store
-from app.core.models import DeviceDetail, DeviceInfo, PropInfo
+from app.core import camera_store, name_override_store, workbench_store
+from app.core.models import DeviceDetail, DeviceInfo, PropInfo, is_camera
 from app.core.service import MijiaService, format_metrics_text
 from app.ui.add_drawer import AddDrawer
+from app.ui.camera_stream_dialog import CameraStreamDialog
+from app.ui.camera_view import CameraView
 from app.ui.prop_widgets import (
     GroupSection,
     build_prop_section,
     group_props,
 )
-from app.ui.si_theme import SiColors, primary_button_qss, themed_label
+from app.ui.si_theme import SiColors, primary_button_qss, secondary_button_qss, themed_label
 from app.ui.workbench_item import WorkbenchItemWrapper
 
 
@@ -427,7 +430,29 @@ class WorkbenchPanel(QWidget):
         # 主界面卡片、托盘、挂件都按设备对象里的名字展示，需要同步刷新
         self.name_changed.emit(self._current_did)
 
+    def _on_camera_settings(self, did: str, view: CameraView) -> None:
+        name = self._current_name or "摄像头"
+        dlg = CameraStreamDialog(name, view.url(), self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            dlg.deleteLater()
+            return
+        url = dlg.value()
+        dlg.deleteLater()
+        try:
+            camera_store.set_stream_url(did, url)
+        except ValueError as exc:
+            from app.ui.toast import Toast
+            Toast.info(self, str(exc), 3000)
+            return
+        view.set_url(url)
+        from app.ui.toast import Toast
+        Toast.info(self, "画面地址已保存" if url else "画面地址已清除", 2000)
+
     def _default_keys(self) -> list[str]:
+        # 摄像头默认展开画面模块，打开详情即可看到配置入口
+        for k, _, _ in self._module_defs:
+            if k == "camera:view":
+                return [k]
         # 优先选择独立的 on 开关（最常用的控制方式）
         for k, _, _ in self._module_defs:
             if k == "on" or k.startswith("on-") or k.startswith("on_"):
@@ -462,6 +487,29 @@ class WorkbenchPanel(QWidget):
         self._module_defs.clear()
         self._module_builders.clear()
         self._current_groups.clear()
+
+        # 摄像头/可视门铃：mijiaAPI 不返回画面数据，这里只挂载一个
+        # 外部桥接流播放器；地址由用户按设备单独配置。
+        if self._device is not None and is_camera(self._device):
+            key = "camera:view"
+            self._module_defs.append((key, "摄像头画面", "外部桥接 · RTSP/HLS"))
+
+            def _mk_camera():
+                did = self._current_did or ""
+                holder = QFrame()
+                lay = QVBoxLayout(holder)
+                lay.setContentsMargins(0, 0, 0, 0)
+                lay.setSpacing(8)
+                view = CameraView(camera_store.get_stream_url(did))
+                lay.addWidget(view, 1)
+                btn = QPushButton("设置地址")
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.setStyleSheet(secondary_button_qss("6px 14px", 8, "9pt"))
+                btn.clicked.connect(lambda: self._on_camera_settings(did, view))
+                lay.addWidget(btn)
+                return holder
+
+            self._module_builders[key] = _mk_camera
 
         def _desc_for_prop(p: PropInfo) -> str:
             # 区分可读只读与不可读，避免把 rw="" 的空卡当可展示项误导添加

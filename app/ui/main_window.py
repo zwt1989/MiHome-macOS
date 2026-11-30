@@ -89,6 +89,8 @@ _POLL_INTERVAL_MS = 3_000
 _METRICS_INTERVAL_MS = 5 * 60 * 1000
 # 定时任务的扫描间隔：10 秒足以落在目标分钟内，又不会空转太频繁
 _SCHEDULE_INTERVAL_MS = 10_000
+# 云端新消息弱提醒轮询间隔：上游只返回布尔值，5 分钟足够且不打扰
+_MESSAGE_CHECK_INTERVAL_MS = 5 * 60 * 1000
 
 
 def _refresh_summary(total: int, added: int, removed: int) -> str:
@@ -284,6 +286,9 @@ class MainWindow(QMainWindow):
         self._schedule_timer = QTimer(self)
         self._schedule_timer.setInterval(_SCHEDULE_INTERVAL_MS)
         self._schedule_timer.timeout.connect(self._on_schedule_tick)
+        self._message_timer = QTimer(self)
+        self._message_timer.setInterval(_MESSAGE_CHECK_INTERVAL_MS)
+        self._message_timer.timeout.connect(self._on_message_tick)
 
         # 右下角小爱语音悬浮球：设备列表里存在小爱音箱才显示
         self._voice_fab = VoiceFab(self)
@@ -771,9 +776,37 @@ class MainWindow(QMainWindow):
 
         QTimer.singleShot(3000, self, _run)
 
+    # ---------- 米家新消息弱提醒 ----------
+
+    def _on_message_tick(self) -> None:
+        """后台检查云端是否有新消息；上游只返回布尔值。"""
+        from app.core import camera_store
+
+        if not camera_store.get_notify_enabled():
+            return
+        self._web_jobs.submit(
+            self._service.has_new_messages,
+            on_success=self._on_message_checked,
+            on_error=lambda exc: logger.warning("新消息检查失败: %s", exc),
+        )
+
+    def _on_message_checked(self, has_new: bool) -> None:
+        from app.core import camera_store
+
+        if not camera_store.update_message_state(bool(has_new)):
+            return
+        title = "米家新消息"
+        text = "检测到新消息（云端不提供具体内容），点击打开米家查看"
+        if self._tray is not None:
+            self._tray.show_message(title, text)
+        else:
+            from app.ui.toast import Toast
+            Toast.info(self, text, 4000)
+
     def _after_login_check(self, logged_in: bool) -> None:
         if logged_in:
             self._startup_load()
+            self._message_timer.start()
             return
         # 关键：不能在这个回调里直接开模态登录窗。
         # 本函数是 JobExecutor 投递结果的回调（运行在投递定时器的栈上），

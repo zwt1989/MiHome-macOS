@@ -85,6 +85,7 @@ class TrayController:
         self._tray = QSystemTrayIcon(_tray_icon, main_window)
         self._tray.setToolTip("米家 - MiHome for macOS")
         self._tray.activated.connect(self._on_activated)
+        self._tray.messageClicked.connect(self._open_mijia_messages)
         # 点击瞬间快捷窗口是否已呼出，决定这次单击是开还是关。
         # 必须在点击当下取快照：托盘窗口失焦后会自动隐藏，等延迟
         # 结束再判断就永远是"不可见"，于是只能开不能关
@@ -220,6 +221,19 @@ class TrayController:
         self._main.show()
         self._main.raise_()
         self._main.activateWindow()
+
+    def show_message(self, title: str, text: str) -> None:
+        """显示 macOS 原生通知（菜单栏图标气泡）。"""
+        self._tray.showMessage(
+            title, text, QSystemTrayIcon.MessageIcon.Information, 8000)
+
+    def _open_mijia_messages(self) -> None:
+        """点击通知：优先拉起米家 APP，未注册 URL scheme 时退到网页版。"""
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        if not QDesktopServices.openUrl(QUrl("mijia://")):
+            QDesktopServices.openUrl(QUrl("https://home.mi.com/"))
 
     def _quit(self) -> None:
         self._tray.hide()

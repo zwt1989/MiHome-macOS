@@ -84,3 +84,13 @@ def is_speaker(device: DeviceInfo) -> bool:
     wifispeaker）同样具备音量/静音与文本指令能力。
     """
     return "wifispeaker" in device.model
+
+
+def is_camera(device: DeviceInfo) -> bool:
+    """摄像头/可视门铃判定：用于挂载外部 RTSP/HLS 画面模块。
+
+    `isa.camera.*`、`loock.cateye.*` 以及常见 `camera` 型号都算；
+    只按 model 字符串匹配，不依赖规格是否公开。
+    """
+    model = (device.model or "").lower()
+    return any(key in model for key in ("camera", "cateye"))
