@@ -80,7 +80,7 @@ class TrayManagerDialog(OverlayDialog):
         header.setContentsMargins(4, 2, 4, 2)
         header.setSpacing(8)
         header_title = QLabel("管理托盘项目")
-        header_title.setFont(QFont("Microsoft YaHei UI", 12, QFont.Weight.DemiBold))
+        header_title.setFont(QFont("PingFang SC", 12, QFont.Weight.DemiBold))
         header_title.setStyleSheet(f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         header.addWidget(header_title)
         header.addStretch(1)
@@ -714,7 +714,7 @@ class TrayManagerDialog(OverlayDialog):
         bx.setSpacing(6)
         t = QLabel(title)
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        t.setFont(QFont("Microsoft YaHei UI", 10, QFont.Weight.DemiBold))
+        t.setFont(QFont("PingFang SC", 10, QFont.Weight.DemiBold))
         t.setStyleSheet(f"color: {SiColors.TEXT_SECONDARY}; background: transparent;")
         bx.addWidget(t)
         if detail:

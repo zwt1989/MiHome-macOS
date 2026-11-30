@@ -391,7 +391,7 @@ def build_palette():
 # ----------------------------------------------------------------------------
 _QSS_TEMPLATE = Template("""
 * {
-    font-family: "Microsoft YaHei UI", "Segoe UI";
+    font-family: "PingFang SC", "Helvetica Neue";
     font-size: 10pt;
     color: $TEXT_PRIMARY;
 }

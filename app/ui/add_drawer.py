@@ -39,7 +39,7 @@ class ModuleCard(QFrame):
         lay.setContentsMargins(16, 12, 16, 12)
         lay.setSpacing(12)
         self._title = QLabel(title)
-        self._title.setFont(QFont("Microsoft YaHei UI", 10, QFont.Weight.DemiBold))
+        self._title.setFont(QFont("PingFang SC", 10, QFont.Weight.DemiBold))
         self._title.setStyleSheet(f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         self._title.setWordWrap(True)
         # wordWrap 的 QLabel 压缩下限是"最长单词"宽度：长英文功能名会把
@@ -135,7 +135,7 @@ class AddDrawer(OverlayDialog):
         lay.setSpacing(12)
         header = QHBoxLayout()
         title = QLabel("添加功能")
-        title.setFont(QFont("Microsoft YaHei UI", 12, QFont.Weight.DemiBold))
+        title.setFont(QFont("PingFang SC", 12, QFont.Weight.DemiBold))
         title.setStyleSheet(f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         header.addWidget(title)
         header.addStretch(1)

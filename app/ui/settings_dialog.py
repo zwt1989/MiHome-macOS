@@ -134,7 +134,7 @@ class SettingsDialog(OverlayDialog):
         header.setContentsMargins(4, 2, 4, 2)
         header.setSpacing(8)
         self._title_label = QLabel("设置")
-        self._title_label.setFont(QFont("Microsoft YaHei UI", 13, QFont.Weight.DemiBold))
+        self._title_label.setFont(QFont("PingFang SC", 13, QFont.Weight.DemiBold))
         header.addWidget(self._title_label)
         header.addStretch(1)
         lay.addWidget(title_bar)

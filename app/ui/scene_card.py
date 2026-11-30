@@ -70,14 +70,14 @@ class SceneCard(SiRowCard):
         self._apply_run_btn()
 
         self._name_label = QLabel(scene.name)
-        self._name_label.setFont(QFont("Microsoft YaHei UI", 15, QFont.Weight.DemiBold))
+        self._name_label.setFont(QFont("PingFang SC", 15, QFont.Weight.DemiBold))
         # 允许换行：长场景名不再把所在列撑宽
         self._name_label.setWordWrap(True)
         self._name_label.setStyleSheet(
             f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
 
         self._sub_label = QLabel(scene.home_name or "手动场景")
-        self._sub_label.setFont(QFont("Microsoft YaHei UI", 11))
+        self._sub_label.setFont(QFont("PingFang SC", 11))
         self._sub_label.setStyleSheet(
             f"color: {SiColors.TEXT_SECONDARY}; background: transparent;")
 

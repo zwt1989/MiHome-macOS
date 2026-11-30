@@ -141,13 +141,13 @@ def _card_frame() -> QFrame:
 
 def _section_title(text: str) -> QLabel:
     label = themed_label(text, SiColors.TEXT_PRIMARY)
-    label.setFont(QFont("Microsoft YaHei UI", 11, QFont.Weight.DemiBold))
+    label.setFont(QFont("PingFang SC", 11, QFont.Weight.DemiBold))
     return label
 
 
 def _value_label() -> QLabel:
     label = themed_label("", SiColors.TEXT_SECONDARY)
-    label.setFont(QFont("Microsoft YaHei UI", 10))
+    label.setFont(QFont("PingFang SC", 10))
     return label
 
 
@@ -259,9 +259,9 @@ class PowerRowSection(QFrame):
         self._circle.clicked.connect(self._toggle)
 
         self._title = themed_label(prop.desc, SiColors.TEXT_PRIMARY)
-        self._title.setFont(QFont("Microsoft YaHei UI", 12, QFont.Weight.DemiBold))
+        self._title.setFont(QFont("PingFang SC", 12, QFont.Weight.DemiBold))
         self._state = themed_label("已关闭", SiColors.TEXT_SECONDARY)
-        self._state.setFont(QFont("Microsoft YaHei UI", 9))
+        self._state.setFont(QFont("PingFang SC", 9))
 
         text_col = QVBoxLayout()
         text_col.setContentsMargins(0, 0, 0, 0)
@@ -387,7 +387,7 @@ class EnumGridSection(QFrame):
             button.setCursor(Qt.PointingHandCursor)
             button.setText(str(text))
             button.setToolTip(text)
-            button.setFont(QFont("Microsoft YaHei UI", 9, QFont.Weight.Medium))
+            button.setFont(QFont("PingFang SC", 9, QFont.Weight.Medium))
             button.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
             button.setMinimumHeight(30)
             # 自适应宽度：按文字计算，减小左右内边距以容纳更多列

@@ -3,9 +3,8 @@
 # Copyright (C) 2026 MiHome-Windows contributors
 """JSON 持久化公共基础：数据目录解析、旧位置迁移、原子写入。
 
-打包形态曾把配置写在 exe 同目录，装进 Program Files 等受保护位置后
-写入失败且被静默吞掉，表现为设置每次启动重置；现统一写入
-%LOCALAPPDATA%\\MiHome-Windows\\，并把旧位置的已有文件一次性迁移过来。
+macOS 打包形态把配置写入 ~/Library/Application Support/MiHome-macOS/，
+避免把可变数据写进 .app 包（签名后不可写、升级会被覆盖）。
 开发形态仍为仓库根目录（文件均已 gitignore）。
 """
 
@@ -17,8 +16,8 @@ from pathlib import Path
 
 _logger = logging.getLogger(__name__)
 
-_APP_DIR_NAME = "MiHome-Windows"
-# 旧版写在 exe 同目录的全部数据文件，发现即迁移
+_APP_DIR_NAME = "MiHome-macOS"
+# 写在可执行文件同目录（旧版遗留）的数据文件，发现即迁移
 _KNOWN_FILES = ("settings.json", "tray.json", "workbench.json", "devices_cache.json")
 _migrated = False
 
@@ -26,7 +25,7 @@ _migrated = False
 def data_dir() -> Path:
     """配置与缓存的存放目录。
 
-    优先级：环境变量 `MIHOME_DATA_DIR` > 构建版数据目录 > 项目根。
+    优先级：环境变量 `MIHOME_DATA_DIR` > macOS 应用支持目录 > 项目根。
     环境变量是给**测试**用的：测试会反复写空配置，若落到真实数据目录
     就会把用户的挂件设备、定时规则、托盘配置全部清空（曾真实发生过）。
     """
@@ -36,7 +35,7 @@ def data_dir() -> Path:
     if override:
         return Path(override)
     if is_packaged():
-        return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / _APP_DIR_NAME
+        return Path.home() / "Library" / "Application Support" / _APP_DIR_NAME
     return Path(__file__).resolve().parents[2]
 
 

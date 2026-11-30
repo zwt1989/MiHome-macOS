@@ -44,7 +44,7 @@ class VoiceFab(QWidget):
         lay = QHBoxLayout(self._panel)
         lay.setContentsMargins(14, 0, 14, 0)
         self._edit = QLineEdit(self._panel)
-        self._edit.setFont(QFont("Microsoft YaHei UI", 10))
+        self._edit.setFont(QFont("PingFang SC", 10))
         # 边框由面板承担，输入框本体保持透明避免双层描边
         self._edit.setStyleSheet(
             f"QLineEdit {{ background: transparent; border: none; color: {SiColors.TEXT_PRIMARY}; }}"

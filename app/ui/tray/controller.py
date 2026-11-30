@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # MiHome-Windows: 米家设备的 Windows 桌面控制端
 # Copyright (C) 2026 MiHome-Windows contributors
-"""系统托盘控制器：常驻图标 + 菜单 + 快捷窗口编排。"""
+"""菜单栏/系统托盘控制器：常驻图标 + 菜单 + 快捷窗口编排。"""
+
+import sys
 
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import (
@@ -19,10 +21,9 @@ from app.core.models import DeviceInfo
 from app.core.service import MijiaService
 from app.ui.tray.quick_window import TrayQuickWindow
 
-# 单击托盘后等这么久再弹快捷窗口，给双击留出识别窗口。
-# 不用系统的双击间隔（默认 500ms）：那段时间里单击毫无反应，
-# 手感上像卡住了
-_SINGLE_CLICK_DELAY_MS = 200
+# Windows 任务栏托盘单击后等这么久再弹快捷窗口，给双击留出识别窗口。
+# macOS 菜单栏图标没有双击语义，立即响应才跟手。
+_SINGLE_CLICK_DELAY_MS = 0 if sys.platform == "darwin" else 200
 
 
 def _plain_icon(path: str) -> QIcon:
@@ -82,7 +83,7 @@ class TrayController:
         _tray_icon.addFile(_icon_path, QSize(32, 32))
         _tray_icon.addFile(_icon_path, QSize(48, 48))
         self._tray = QSystemTrayIcon(_tray_icon, main_window)
-        self._tray.setToolTip("米家 - MiHome for Windows")
+        self._tray.setToolTip("米家 - MiHome for macOS")
         self._tray.activated.connect(self._on_activated)
         # 点击瞬间快捷窗口是否已呼出，决定这次单击是开还是关。
         # 必须在点击当下取快照：托盘窗口失焦后会自动隐藏，等延迟
@@ -190,6 +191,10 @@ class TrayController:
         if reason != QSystemTrayIcon.ActivationReason.Trigger:
             return
         self._quick_was_visible = self._quick.is_explicitly_visible()
+        if sys.platform == "darwin":
+            # 菜单栏图标没有双击语义，直接切换快捷面板
+            self._toggle_quick()
+            return
         self._click_timer.start(_SINGLE_CLICK_DELAY_MS)
 
     def _toggle_quick(self) -> None:

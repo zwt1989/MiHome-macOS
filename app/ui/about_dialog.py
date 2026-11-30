@@ -113,7 +113,7 @@ class AboutDialog(OverlayDialog):
 
         title_col = QVBoxLayout()
         title_col.setSpacing(4)
-        self._title_label = QLabel("米家 - MiHome for Windows")
+        self._title_label = QLabel("米家 - MiHome for macOS")
         title_col.addWidget(self._title_label)
         version_text = f"v{__version__}"
         if api_version:
@@ -127,8 +127,8 @@ class AboutDialog(OverlayDialog):
 
         # ---- 产品定位 ----
         self._intro_label = QLabel(
-            "米家设备的 Windows 桌面控制端。扫码登录后在本地窗口查看与控制"
-            "全部米家设备：设备卡片、详情工作台、系统托盘快捷控制、"
+            "米家设备的 macOS 桌面控制端。扫码登录后在本地窗口查看与控制"
+            "全部米家设备：设备卡片、详情工作台、菜单栏快捷控制、"
             "小爱语音指令与深浅色主题。")
         self._intro_label.setWordWrap(True)
         lay.addWidget(self._intro_label)
@@ -182,7 +182,8 @@ class AboutDialog(OverlayDialog):
         lic_head.addWidget(self._lic_badge_label)
         lic_text.addLayout(lic_head)
         self._lic_label = QLabel(
-            "Copyright (C) 2026 MiHome-Windows contributors。本项目以 "
+            "Copyright (C) 2026 MiHome-Windows contributors。macOS 移植版"
+            "同样以 "
             f'<a href="{LICENSE_URL}">GNU General Public License v3.0</a>'
             " 或更高版本发布，可自由使用、修改与再分发；分发衍生作品时"
             "需保持同一许可并附上许可证全文。")

@@ -130,7 +130,7 @@ class DeviceCard(SiRowCard):
 
         name_color = SiColors.TEXT_PRIMARY if self._online else SiColors.OFFLINE_TEXT
         self._name_label = QLabel(device.name)
-        self._name_label.setFont(QFont("Microsoft YaHei UI", 15, QFont.Weight.DemiBold))
+        self._name_label.setFont(QFont("PingFang SC", 15, QFont.Weight.DemiBold))
         # 单行省略而不是换行：卡片高度固定，换行会把副标题和开关挤变形。
         # 水平方向忽略自身宽度诉求，交给布局按剩余空间分配。
         self._name_label.setWordWrap(False)
@@ -141,7 +141,7 @@ class DeviceCard(SiRowCard):
         self._name_label.setToolTip(device.name)
 
         self._sub_label = QLabel(self._sub_text())
-        self._sub_label.setFont(QFont("Microsoft YaHei UI", 11))
+        self._sub_label.setFont(QFont("PingFang SC", 11))
         sub_color = SiColors.TEXT_SECONDARY if self._online else SiColors.OFFLINE_SUB
         self._sub_label.setStyleSheet(
             f"color: {sub_color}; background: transparent;")

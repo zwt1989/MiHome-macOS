@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mihome-windows"
+name = "mihome-macos"
 version = "0.5.0"
-description = "米家设备的 Windows 桌面控制端，基于 mijiaAPI 构建"
+description = "米家设备的 macOS 桌面控制端，基于 mijiaAPI 构建"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
-authors = [{ name = "MiHome-Windows contributors" }]
+authors = [{ name = "MiHome-macOS contributors" }, { name = "MiHome-Windows contributors" }]
 dependencies = [
     # 上游 5.x 起设备规格改从 miot-spec.org 官方源按 spec_type 获取，
     # 适配层已同步改造；仍锁大版本，升级前必须人工验证
@@ -32,4 +32,4 @@ exclude = ["tests", "tests.*"]
 
 [tool.setuptools.package-data]
 # 运行期资源：非 editable 安装（pip install .）时也需要这些文件
-"app.ui" = ["*.png", "*.ico"]
+"app.ui" = ["*.png", "*.ico", "*.icns"]

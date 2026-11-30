@@ -32,7 +32,7 @@ class Toast(QFrame):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(18, 12, 18, 12)
         label = QLabel(text)
-        label.setFont(QFont("Microsoft YaHei UI", 10))
+        label.setFont(QFont("PingFang SC", 10))
         label.setStyleSheet(
             f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         lay.addWidget(label)

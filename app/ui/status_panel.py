@@ -71,7 +71,7 @@ class _RingBadge(QWidget):
         painter.drawArc(rect, 90 * 16, -int(self._percent * 3.6 * 16))
 
         painter.setPen(QColor(SiColors.TEXT_PRIMARY))
-        painter.setFont(QFont("Microsoft YaHei UI", 8))
+        painter.setFont(QFont("PingFang SC", 8))
         painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
                          f"{int(round(self._percent))}%")
         painter.end()
@@ -100,7 +100,7 @@ class StatusPanelDialog(OverlayDialog):
         lay.setSpacing(12)
 
         self._title = QLabel(title)
-        self._title.setFont(QFont("Microsoft YaHei UI", 15, QFont.Weight.DemiBold))
+        self._title.setFont(QFont("PingFang SC", 15, QFont.Weight.DemiBold))
         lay.addWidget(self._title)
 
         self._subtitle = QLabel(subtitle)

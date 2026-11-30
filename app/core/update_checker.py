@@ -8,6 +8,7 @@
 用户操作。结果经信号发回主线程，界面线程永不受网络等待影响。
 """
 
+import os
 import re
 import threading
 from dataclasses import dataclass
@@ -15,7 +16,8 @@ from dataclasses import dataclass
 import requests
 from PySide6.QtCore import QObject, Signal
 
-_REPO = "huanyuejue/MiHome-Windows"
+# macOS 移植版可指向自己的 fork：MIHOME_UPDATE_REPO=owner/repo
+_REPO = os.environ.get("MIHOME_UPDATE_REPO") or "huanyuejue/MiHome-Windows"
 LATEST_API = f"https://api.github.com/repos/{_REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{_REPO}/releases/latest"
 
@@ -39,7 +41,7 @@ def fetch_latest_release() -> ReleaseInfo:
         LATEST_API,
         timeout=(5, 8),
         headers={
-            "User-Agent": f"MiHome-Windows/{__version__}",
+            "User-Agent": f"MiHome-macOS/{__version__}",
             "Accept": "application/vnd.github+json",
         },
     )

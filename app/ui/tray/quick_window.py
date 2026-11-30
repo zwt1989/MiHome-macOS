@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # MiHome-Windows: 米家设备的 Windows 桌面控制端
 # Copyright (C) 2026 MiHome-Windows contributors
-"""托盘左键快捷窗口：设备/场景行、音频栏、小爱语音条与呼出动画。"""
+"""菜单栏/托盘左键快捷窗口：设备/场景行、音频栏、小爱语音条与呼出动画。"""
+
+import sys
 
 from PySide6.QtCore import (
     QEasingCurve,
@@ -79,7 +81,7 @@ class TrayQuickWindow(QDialog):
         header = QHBoxLayout()
         header.setSpacing(6)
         title = QLabel("托盘项目")
-        title.setFont(QFont("Microsoft YaHei UI", 10, QFont.Weight.DemiBold))
+        title.setFont(QFont("PingFang SC", 10, QFont.Weight.DemiBold))
         title.setStyleSheet(f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         header.addWidget(title)
         header.addStretch(1)
@@ -182,7 +184,7 @@ class TrayQuickWindow(QDialog):
         voice_lay = QHBoxLayout(self._voice_frame)
         voice_lay.setContentsMargins(10, 4, 10, 4)
         self._voice_edit = QLineEdit()
-        self._voice_edit.setFont(QFont("Microsoft YaHei UI", 9))
+        self._voice_edit.setFont(QFont("PingFang SC", 9))
         self._voice_edit.setStyleSheet(f"QLineEdit {{ background: transparent; border: none; color: {SiColors.TEXT_PRIMARY}; }}")
         self._voice_edit.installEventFilter(self)
         self._voice_edit.returnPressed.connect(self._emit_voice)
@@ -638,7 +640,7 @@ class TrayQuickWindow(QDialog):
         text_col = QVBoxLayout()
         text_col.setSpacing(2)
         name = QLabel()
-        name.setFont(QFont("Microsoft YaHei UI", 10, QFont.Weight.DemiBold))
+        name.setFont(QFont("PingFang SC", 10, QFont.Weight.DemiBold))
         name.setStyleSheet(f"color: {SiColors.TEXT_PRIMARY if dev.online else f'{SiColors.OFFLINE_TEXT}'}; background: transparent;")
         # 水平 Ignored：布局可无限压缩标签，文本绝不可能把列撑宽
         # （setMinimumWidth(0) 无效——qSmartMinSize 只认 >0 的显式最小宽）
@@ -653,7 +655,7 @@ class TrayQuickWindow(QDialog):
         sub = QLabel()
         # setFont 提供与渲染一致的 fontMetrics；但应用级 QSS `*{font-size:10pt}`
         # 会盖掉 setFont，故样式表里也要写 8pt，两者缺一度量与渲染就不一致
-        sub.setFont(QFont("Microsoft YaHei UI", 8))
+        sub.setFont(QFont("PingFang SC", 8))
         sub.setStyleSheet(f"color: {SiColors.TEXT_SECONDARY if dev.online else f'{SiColors.OFFLINE_SUB}'}; background: transparent; font-size: 8pt;")
         sub.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self._set_elided(sub, sub_text, avail)
@@ -724,12 +726,12 @@ class TrayQuickWindow(QDialog):
         text_col = QVBoxLayout()
         text_col.setSpacing(2)
         name = QLabel()
-        name.setFont(QFont("Microsoft YaHei UI", 10, QFont.Weight.DemiBold))
+        name.setFont(QFont("PingFang SC", 10, QFont.Weight.DemiBold))
         name.setStyleSheet(f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self._set_elided(name, scene.name, avail)
         sub = QLabel()
-        sub.setFont(QFont("Microsoft YaHei UI", 8))
+        sub.setFont(QFont("PingFang SC", 8))
         sub.setStyleSheet(f"color: {SiColors.TEXT_SECONDARY}; background: transparent; font-size: 8pt;")
         sub.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self._set_elided(sub, scene.home_name or "手动场景", avail)
@@ -838,11 +840,16 @@ class TrayQuickWindow(QDialog):
         else:
             geo = screen.availableGeometry()
             x = geo.right() - self.width() - 16
-            y = geo.bottom() - self.height() - 16
+            if sys.platform == "darwin":
+                # macOS 图标在屏幕顶部菜单栏，面板从菜单栏下方展开
+                y = geo.top() + 32
+            else:
+                y = geo.bottom() - self.height() - 16
             target = QPoint(max(geo.left(), x), max(geo.top(), y))
         self._target_pos = target
-        # 动画起点：目标下方 10px + 透明 0，全部在隐藏态摆好，只 show 一次
-        start = QPoint(target.x(), target.y() + 10)
+        # 动画起点：Windows 从下方、macOS 从上方滑入，先摆好再 show
+        offset = -10 if sys.platform == "darwin" else 10
+        start = QPoint(target.x(), target.y() + offset)
         self.move(start)
         self.setWindowOpacity(0.0)
         self._tray_visible = True

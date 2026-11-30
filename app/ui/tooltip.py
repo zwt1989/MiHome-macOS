@@ -29,7 +29,7 @@ class _TipWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         # 鼠标穿透：提示窗压在光标附近时不抢主窗口的 Enter/Leave
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self.setFont(QFont("Microsoft YaHei UI", 9))
+        self.setFont(QFont("PingFang SC", 9))
         self._text = ""
 
     def set_text(self, text: str) -> None:

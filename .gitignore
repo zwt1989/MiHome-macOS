@@ -1,5 +1,5 @@
 # ============================================
-# MiHome-Windows .gitignore
+# MiHome-macOS .gitignore
 # ============================================
 
 # ---- 虚拟环境 ----
@@ -67,7 +67,10 @@ product_names.json
 logs/
 
 # 单实例锁文件（run.py 运行时生成，退出后可能残留）
-MiHome-Windows.lock
+MiHome-macOS.lock
+
+# 构建脚本从 PNG 临时生成的 macOS 图标
+app/ui/icon.icns
 
 # ---- 测试覆盖率 ----
 .coverage

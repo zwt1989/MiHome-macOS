@@ -74,7 +74,7 @@ class ScheduleDialog(OverlayDialog):
         header.setContentsMargins(4, 2, 4, 2)
         header.setSpacing(8)
         title = QLabel("定时任务")
-        title.setFont(QFont("Microsoft YaHei UI", 12, QFont.Weight.DemiBold))
+        title.setFont(QFont("PingFang SC", 12, QFont.Weight.DemiBold))
         title.setStyleSheet(f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         header.addWidget(title)
         header.addStretch(1)
@@ -345,7 +345,7 @@ class ScheduleDialog(OverlayDialog):
         text_col = QVBoxLayout()
         text_col.setSpacing(1)
         name = QLabel(name_text)
-        name.setFont(QFont("Microsoft YaHei UI", 9, QFont.Weight.DemiBold))
+        name.setFont(QFont("PingFang SC", 9, QFont.Weight.DemiBold))
         name.setStyleSheet(f"color: {name_color}; background: transparent;")
         name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         sub = QLabel(sub_text)
@@ -357,7 +357,7 @@ class ScheduleDialog(OverlayDialog):
         lay.addLayout(text_col, stretch=1)
 
         time_label = QLabel(f"{rule['time']} 每天")
-        time_label.setFont(QFont("Microsoft YaHei UI", 9, QFont.Weight.DemiBold))
+        time_label.setFont(QFont("PingFang SC", 9, QFont.Weight.DemiBold))
         time_label.setStyleSheet(
             f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         lay.addWidget(time_label)

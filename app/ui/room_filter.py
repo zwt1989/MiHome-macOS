@@ -73,7 +73,7 @@ _METRICS: QFontMetrics | None = None
 def _metrics() -> QFontMetrics:
     global _METRICS
     if _METRICS is None:
-        font = QFont("Microsoft YaHei UI")
+        font = QFont("PingFang SC")
         font.setPointSize(9)
         _METRICS = QFontMetrics(font)
     return _METRICS

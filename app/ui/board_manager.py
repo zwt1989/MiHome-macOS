@@ -114,7 +114,7 @@ class BoardManagerDialog(OverlayDialog):
         header.setContentsMargins(4, 2, 4, 2)
         header.setSpacing(8)
         header_title = QLabel("管理桌面挂件")
-        header_title.setFont(QFont("Microsoft YaHei UI", 12, QFont.Weight.DemiBold))
+        header_title.setFont(QFont("PingFang SC", 12, QFont.Weight.DemiBold))
         header_title.setStyleSheet(
             f"color: {SiColors.TEXT_PRIMARY}; background: transparent;")
         header.addWidget(header_title)

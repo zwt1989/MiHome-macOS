@@ -9,8 +9,6 @@
 把真实状态回填到卡片；点击卡片本体打开详情对话框。
 """
 
-import ctypes
-import ctypes.wintypes as wintypes
 import logging
 import sys
 from datetime import datetime
@@ -198,7 +196,7 @@ class MainWindow(QMainWindow):
 
         from app import resource_path
         self.setWindowIcon(QIcon(str(resource_path("app/ui/icon.png"))))
-        self.setWindowTitle("米家 - MiHome for Windows")
+        self.setWindowTitle("米家 - MiHome for macOS")
         # 保持原生窗口框架，通过拦截 WM_NCCALCSIZE 抹掉系统标题栏区域：
         # 拖动/双击最大化/最小化动画/Aero Snap/边缘缩放全部由系统原生处理
         self.setWindowFlags(Qt.Window)
@@ -332,8 +330,13 @@ class MainWindow(QMainWindow):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ---- 内嵌标题栏（无边框窗口的拖动/窗口控制区） ----
-        root.addWidget(self._build_title_bar())
+        # ---- 标题栏 ----
+        # Windows 版用内嵌标题栏配合原生事件去掉系统标题栏；macOS 保留
+        # 系统原生标题栏与红黄绿按钮，隐藏自绘标题栏，避免双标题栏。
+        title_bar = self._build_title_bar()
+        if sys.platform == "darwin":
+            title_bar.hide()
+        root.addWidget(title_bar)
 
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
@@ -603,7 +606,7 @@ class MainWindow(QMainWindow):
         bar.setObjectName("titleBar")
         bar.setFixedHeight(32)
 
-        title = QLabel("米家 - MiHome for Windows")
+        title = QLabel("米家 - MiHome for macOS")
         title.setObjectName("titleBarText")
 
         min_btn = self._make_window_button("\uE921", self.showMinimized)
@@ -646,6 +649,8 @@ class MainWindow(QMainWindow):
 
     def nativeEvent(self, eventType, message):  # noqa: N802 (Qt 命名约定)
         if sys.platform == "win32" and eventType == "windows_generic_MSG":
+            import ctypes.wintypes as wintypes
+
             msg = wintypes.MSG.from_address(int(message))
             if msg.message == _WM_NCCALCSIZE and msg.wParam:
                 # 返回 0 去掉非客户区（标题栏+边框视觉），客户区占满窗口
@@ -663,7 +668,9 @@ class MainWindow(QMainWindow):
         return False, 0
 
     def _system_frame_padding(self) -> int:
-        """系统边框宽度（含扩展边距），随 DPI 缩放。"""
+        """系统边框宽度（含扩展边距），随 DPI 缩放。仅 Windows 调用。"""
+        import ctypes
+
         user32 = ctypes.windll.user32
         hwnd = int(self.winId())
         try:
@@ -675,6 +682,9 @@ class MainWindow(QMainWindow):
 
     def _hit_test(self, lParam: int) -> int:
         """把鼠标位置翻译成系统命中代码：边缘缩放 / 标题栏拖动 / 客户区。"""
+        import ctypes
+        import ctypes.wintypes as wintypes
+
         # lParam 低/高 16 位分别是屏幕坐标 x/y（有符号，多显示器可为负）
         x = ctypes.c_short(lParam & 0xFFFF).value
         y = ctypes.c_short((lParam >> 16) & 0xFFFF).value
@@ -2192,7 +2202,7 @@ class MainWindow(QMainWindow):
             # 空状态：居中提示（含「确认无场景」与加载失败两种来源）
             hint = QLabel("暂无场景，可在米家 APP「智能」中添加")
             hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            hint.setFont(QFont("Microsoft YaHei UI", 12))
+            hint.setFont(QFont("PingFang SC", 12))
             hint.setStyleSheet(
                 f"color: {SiColors.TEXT_MUTED}; background: transparent;")
             self._grid.addWidget(hint, 0, 0)

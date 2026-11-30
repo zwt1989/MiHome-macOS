@@ -7,7 +7,10 @@
 保存用户在设置界面中调整的偏好。
 """
 
+import os
+import plistlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -388,89 +391,111 @@ def set_theme_accent(value: str) -> None:
     _write_raw(raw)
 
 
-# ---------- 开机自启动（Windows 注册表 HKCU Run） ----------
+# ---------- 开机自启动（macOS launchd LaunchAgent） ----------
 
-_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-_RUN_VALUE_NAME = "MiHome-Windows"
+_LAUNCH_LABEL = "com.mihome.macos"
+
+
+def _launch_agent_path() -> Path:
+    return (Path.home() / "Library" / "LaunchAgents" /
+            f"{_LAUNCH_LABEL}.plist")
 
 
 def autostart_supported() -> bool:
-    """仅构建版（Nuitka standalone exe）支持开机自启动。
+    """仅构建版（.app）支持开机自启动。
 
-    开发模式写入的是 venv 解释器 + run.py：任务管理器显示为无名
-    "Python"、venv 一旦清理即失效、安全软件对解释器自启天然不信任
-    （火绒报「无效/建议删除」即此情形），因此不提供。
+    开发模式写入的是 venv 解释器 + run.py，LaunchAgents 显示为一个
+    无名的 Python 进程，venv 一旦清理即失效，因此不提供。
     """
     from app import is_packaged
 
-    return is_packaged() and sys.platform == "win32"
+    return is_packaged() and sys.platform == "darwin"
 
 
-def _autostart_command() -> str:
-    """注册表里写入的启动命令（仅打包形态调用）。
+def _app_bundle_path() -> Path | None:
+    """从启动路径反查 .app 包；Nuitka 的 sys.argv[0] 通常指向包内可执行文件。"""
+    candidates = [Path(sys.argv[0]).resolve(), Path(sys.executable).resolve()]
+    for candidate in candidates:
+        for path in (candidate, *candidate.parents):
+            if path.suffix == ".app" and path.exists():
+                return path
+    return None
 
-    不能用 sys.executable：Nuitka standalone 会在产物目录附带一个
-    python.exe 且 sys.executable 指向它（已实测），写进注册表就是
-    开机启动裸解释器——任务管理器显示 "Python"、安全软件报无效。
-    sys.argv[0] 才是用户实际启动的 exe 路径（已实测）。
-    """
-    argv0 = Path(sys.argv[0]).resolve()
-    return f'"{argv0}"'
+
+def _launch_program() -> list[str]:
+    """LaunchAgent 的 ProgramArguments：优先用 open -a 启动 .app。"""
+    bundle = _app_bundle_path()
+    if bundle is not None:
+        return ["/usr/bin/open", "-a", str(bundle)]
+    return [str(Path(sys.argv[0]).resolve())]
+
+
+def _launch_target_exists() -> bool:
+    bundle = _app_bundle_path()
+    if bundle is not None:
+        return bundle.exists()
+    return Path(sys.argv[0]).resolve().exists()
+
+
+def _launchctl(*args: str) -> None:
+    """调用 launchctl；已加载/未加载等状态差异不影响最终配置。"""
+    try:
+        subprocess.run(["/bin/launchctl", *args],
+                       stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL,
+                       timeout=5,
+                       check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def get_autostart() -> bool:
-    """读取注册表实际状态（而非偏好文件），外部改动也能反映。
-
-    目标文件已不存在的残留条目视为未开启（返回 False），开关重新
-    打开时会用正确的命令覆写——否则无效条目会永远谎报「已开启」。
-    """
-    if sys.platform != "win32":
+    """读取 LaunchAgent 实际状态（而非偏好文件），外部改动也能反映。"""
+    if sys.platform != "darwin":
+        return False
+    path = _launch_agent_path()
+    if not path.exists() or not _launch_target_exists():
         return False
     try:
-        import winreg
-
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY) as key:
-            value, _ = winreg.QueryValueEx(key, _RUN_VALUE_NAME)
-    except OSError:
+        payload = plistlib.loads(path.read_bytes())
+    except (OSError, ValueError, plistlib.InvalidFileException):
         return False
-    target = _command_target(value)
-    return target is not None and target.exists()
-
-
-def _command_target(value: str) -> Path | None:
-    """从 Run 条目命令里解析目标可执行文件路径。"""
-    value = value.strip()
-    if not value:
-        return None
-    if value.startswith('"'):
-        end = value.find('"', 1)
-        if end == -1:
-            return None
-        inner = value[1:end]
-        # 空引号命令解析为 Path(".")，目录 exists() 恒真，需显式拒绝
-        return Path(inner) if inner else None
-    bare = value.split(" ", 1)[0]
-    return Path(bare) if bare else None
+    args = payload.get("ProgramArguments") or []
+    return bool(args) and Path(str(args[0])).exists()
 
 
 def set_autostart(value: bool) -> None:
     """开启自启动仅在构建版受支持；关闭（清理残留）任何形态都允许。"""
-    if sys.platform != "win32":
+    if sys.platform != "darwin":
         return
     if value and not autostart_supported():
         # 开发模式拒绝写入（调用方负责置灰开关并提示）
         return
-    import winreg
 
+    path = _launch_agent_path()
+    session = f"gui/{os.getuid()}"
     if value:
-        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0,
-                                winreg.KEY_SET_VALUE) as key:
-            winreg.SetValueEx(key, _RUN_VALUE_NAME, 0, winreg.REG_SZ,
-                              _autostart_command())
+        payload = {
+            "Label": _LAUNCH_LABEL,
+            "ProgramArguments": _launch_program(),
+            "RunAtLoad": True,
+            "KeepAlive": False,
+            "ProcessType": "Interactive",
+        }
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        try:
+            tmp.write_bytes(plistlib.dumps(payload))
+            os.replace(tmp, path)
+        except OSError:
+            return
+        # 先卸载旧任务再加载新任务，避免路径变更后旧配置继续生效
+        _launchctl("bootout", f"{session}/{_LAUNCH_LABEL}")
+        _launchctl("bootstrap", session, str(path))
         return
+
+    _launchctl("bootout", f"{session}/{_LAUNCH_LABEL}")
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0,
-                            winreg.KEY_SET_VALUE) as key:
-            winreg.DeleteValue(key, _RUN_VALUE_NAME)
+        path.unlink()
     except FileNotFoundError:
         pass

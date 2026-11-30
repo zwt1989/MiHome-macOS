@@ -18,6 +18,8 @@
 房间/温湿度副标题 + 圆形电源钮；点击卡片本体打开完整详情面板。
 """
 
+import sys
+
 from PySide6.QtCore import (
     QEasingCurve,
     QEvent,
@@ -437,7 +439,7 @@ class WidgetsBoard(QWidget):
         hl.setSpacing(4)
 
         self._title = _FlexLabel(_BOARD_TITLE)
-        self._title.setFont(QFont("Microsoft YaHei UI", 9, QFont.Weight.DemiBold))
+        self._title.setFont(QFont("PingFang SC", 9, QFont.Weight.DemiBold))
         # 宽度按省略后的文本走：Ignored 会被布局压成 0 宽，标题直接看不见；
         # 窄挂件（单排 1 张）放不下全名时由 _update_title 先省略
         self._title.setSizePolicy(
@@ -535,7 +537,7 @@ class WidgetsBoard(QWidget):
         self._bar_title = _FlexLabel(_BAR_TITLE)
         self._bar_title.setSizePolicy(
             QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
-        self._bar_title.setFont(QFont("Microsoft YaHei UI", 8, QFont.Weight.DemiBold))
+        self._bar_title.setFont(QFont("PingFang SC", 8, QFont.Weight.DemiBold))
         self._bar_title.setStyleSheet(
             f"color: {self._palette.text_secondary}; background: transparent; font-size: 8pt;")
         self._bar_title.setToolTip(f"{_BOARD_TITLE}（拖动可移动，单击展开）")
@@ -798,6 +800,9 @@ class WidgetsBoard(QWidget):
 
         # 延时调用（showEvent 后的单次定时器）可能落在窗口已销毁之后
         if not shiboken6.isValid(self) or not self.isVisible():
+            return
+        if sys.platform != "win32":
+            # macOS 没有对应的全局置底 API；置顶由窗口标志处理。
             return
         try:
             import ctypes
@@ -2011,12 +2016,12 @@ class _BoardCard(QFrame):
         text_col = QVBoxLayout()
         text_col.setSpacing(1)
         self._name = QLabel()
-        self._name.setFont(QFont("Microsoft YaHei UI", 9, QFont.Weight.DemiBold))
+        self._name.setFont(QFont("PingFang SC", 9, QFont.Weight.DemiBold))
         # 水平 Ignored：布局可任意压缩标签，长名称不会把列撑宽
         self._name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._name.setToolTip(f"{dev.name} · {dev.room_name}")
         self._sub = QLabel()
-        self._sub.setFont(QFont("Microsoft YaHei UI", 8))
+        self._sub.setFont(QFont("PingFang SC", 8))
         self._sub.setStyleSheet(
             f"color: {self._board.palette.text_secondary}; background: transparent;"
             " font-size: 8pt;")
@@ -2142,10 +2147,10 @@ class _SceneCard(QFrame):
         text_col = QVBoxLayout()
         text_col.setSpacing(1)
         self._name = QLabel(str(scene.get("name") or "场景"))
-        self._name.setFont(QFont("Microsoft YaHei UI", 9, QFont.Weight.DemiBold))
+        self._name.setFont(QFont("PingFang SC", 9, QFont.Weight.DemiBold))
         self._name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._sub = QLabel(str(scene.get("home_name") or "手动场景"))
-        self._sub.setFont(QFont("Microsoft YaHei UI", 8))
+        self._sub.setFont(QFont("PingFang SC", 8))
         self._sub.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         text_col.addWidget(self._name)
         text_col.addWidget(self._sub)

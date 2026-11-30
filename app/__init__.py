@@ -20,7 +20,7 @@ def setup_logging(level: int = logging.INFO) -> Path | None:
     排查问题时等于没有线索。写到文件里，用户只要把 log 发出来就能定位。
 
     打包形态与源码形态各自落在自己的数据目录（见 _json_store.data_dir）：
-    源码模式在项目根，构建版在 %LOCALAPPDATA%\\MiHome-Windows\\。
+    源码模式在项目根，构建版在 ~/Library/Application Support/MiHome-macOS/。
     """
     from app.core import _json_store
 
