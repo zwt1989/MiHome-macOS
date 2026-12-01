@@ -343,6 +343,11 @@ class WorkbenchPanel(QWidget):
         # 过滤已不存在的 key
         valid = {k for k, _, _ in self._module_defs}
         keys = [k for k in keys if k in valid]
+        # 升级兼容：旧配置只有 on 开关，自动补上摄像头画面模块
+        if (self._device is not None and is_camera(self._device)
+                and "camera:view" in valid and "camera:view" not in keys):
+            keys.insert(0, "camera:view")
+            workbench_store.save(detail.did, keys)
         self._active_keys = keys
         self._render_workbench()
         self._refresh_btn.show()
