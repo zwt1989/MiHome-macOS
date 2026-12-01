@@ -36,11 +36,13 @@ class WorkbenchItemWrapper(QFrame):
         self._is_enum = hasattr(inner, "_buttons")
         # 组合卡片包含多个子控件，需要自适应高度
         self._is_group = hasattr(inner, "_children")
-        if self._is_enum or self._is_group:
+        # 摄像头画面等媒体卡片自带明确尺寸，不能被统一压成 88px
+        self._is_adaptive = hasattr(inner, "_adaptive_height")
+        if self._is_enum or self._is_group or self._is_adaptive:
             self.setSizePolicy(_SP.Expanding, _SP.Preferred)
             inner.setSizePolicy(_SP.Expanding, _SP.Preferred)
             self.setMinimumHeight(88)
-            inner.setMinimumHeight(86)
+            inner.setMinimumHeight(max(86, inner.minimumHeight()))
             self.setMaximumHeight(16777215)
             inner.setMaximumHeight(16777215)
         else:
@@ -225,6 +227,8 @@ class WorkbenchItemWrapper(QFrame):
             return 88 + max(0, rows - 1) * 48
         if self._is_group:
             return 88 + len(getattr(self.inner, "_children", [])) * 52
+        if self._is_adaptive:
+            return max(240, self.inner.sizeHint().height()) + (28 if self._mode == "manage" else 0)
         return self._base_height + (28 if self._mode == "manage" else 0)
 
     def set_offline(self, offline: bool) -> None:

@@ -7,7 +7,7 @@
 合规的流消费者。地址为空时显示引导文案，不发起任何网络请求。
 """
 
-from PySide6.QtCore import QUrl, Qt
+from PySide6.QtCore import QSize, QUrl, Qt
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -30,6 +30,9 @@ class CameraView(QFrame):
     def __init__(self, url: str = "", parent=None):
         super().__init__(parent)
         self.setObjectName("cameraView")
+        # 告诉 WorkbenchItemWrapper 这是自适应高度的媒体卡片
+        self._adaptive_height = True
+        self.setMinimumHeight(260)
         self._url = (url or "").strip()
         self._player = None
         self._video = None
@@ -74,6 +77,9 @@ class CameraView(QFrame):
         self._play_btn.clicked.connect(self.toggle)
         row.addWidget(self._play_btn)
         root.addLayout(row)
+
+    def sizeHint(self) -> QSize:
+        return QSize(520, 260)
 
     def url(self) -> str:
         return self._url
