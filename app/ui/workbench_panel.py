@@ -502,6 +502,9 @@ class WorkbenchPanel(QWidget):
             def _mk_camera():
                 did = self._current_did or ""
                 holder = QFrame()
+                # 包装器拿到的是 holder，需要它来声明自适应高度
+                holder._adaptive_height = True
+                holder.setMinimumHeight(320)
                 lay = QVBoxLayout(holder)
                 lay.setContentsMargins(0, 0, 0, 0)
                 lay.setSpacing(8)
