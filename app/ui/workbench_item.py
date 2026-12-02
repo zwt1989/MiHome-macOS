@@ -188,8 +188,8 @@ class WorkbenchItemWrapper(QFrame):
     def set_mode(self, mode: str) -> None:
         """normal / manage（同时显示移动与删除）"""
         self._mode = mode
-        if self._is_enum or self._is_group:
-            # 枚举/组合卡片高度自适应，不固定
+        if self._is_enum or self._is_group or self._is_adaptive:
+            # 枚举/组合/媒体卡片高度自适应，不固定
             if mode == "normal":
                 self._bar.hide()
                 self.setProperty("edit", False)
