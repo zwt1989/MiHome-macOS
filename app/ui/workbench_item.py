@@ -22,7 +22,6 @@ class WorkbenchItemWrapper(QFrame):
         self.inner = inner
         # 卡片尺寸对齐添加抽屉的 ModuleCard，保持网格统一样式；88 高度避免文字底被裁切
         self._base_height = 88
-        self.setFixedHeight(self._base_height)
         from PySide6.QtWidgets import QSizePolicy as _SP
         self.setSizePolicy(_SP.Expanding, _SP.Fixed)
         inner.setSizePolicy(_SP.Expanding, _SP.Fixed)
@@ -47,6 +46,7 @@ class WorkbenchItemWrapper(QFrame):
             inner.setMaximumHeight(16777215)
         else:
             # 非枚举保持固定 88
+            self.setFixedHeight(self._base_height)
             inner.setFixedHeight(self._base_height - 2)
         # widget 级样式表优先级最高，完整卡片观感在此兜底，
         # 避免祖先链样式被中途覆盖后卡片退化为透明底；

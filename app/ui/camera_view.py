@@ -145,8 +145,15 @@ class CameraView(QFrame):
         self._placeholder.show()
 
     def hideEvent(self, event) -> None:  # noqa: N802
-        # 详情抽屉关闭或工作台重建时释放流，避免后台一直拉流
-        self.stop()
+        # 详情抽屉关闭或工作台重建时释放流，避免后台一直拉流。
+        # 应用退出时子控件可能先被销毁，需判活后再操作。
+        import shiboken6
+
+        if shiboken6.isValid(self):
+            try:
+                self.stop()
+            except RuntimeError:
+                pass
         super().hideEvent(event)
 
     def _on_error(self, error=None, message: str = "") -> None:
