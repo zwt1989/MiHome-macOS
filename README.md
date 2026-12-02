@@ -23,11 +23,14 @@
 
 `mijiaAPI` 不提供摄像头取流或消息内容接口：`start-p2p-stream` 动作只返回成功码，不返回视频数据；`check_new_msg` 只返回布尔值，不含设备 DID、事件类型或图片。小米 Miloco SDK 虽然能取流，但其许可证禁止用于开发 APP 且与本项目的 GPL 不兼容，因此**不能内置**。
 
-本项目采用合规的「外部桥接 + 应用只消费流」方案：
+本项目采用合规的「外部网关 + 应用只消费流」方案。最终验证通过的链路是 **go2rtc 的 `xiaomi://` 源直连摄像头**，不依赖 Miloco SDK，也不把任何凭据写进本仓库：
 
-1. 你自行部署 [micam](https://github.com/miiot/micam) 或其他 Miloco 桥接服务，让它输出 RTSP 或 go2rtc 的 HLS 地址。
-2. 打开摄像头设备的详情面板，在「摄像头画面」模块点「设置地址」，填入例如 `rtsp://127.0.0.1:8554/camera` 或 `http://127.0.0.1:1984/api/stream.m3u8?src=camera`。
-3. 点「播放」即可在应用内查看。地址按设备 DID 保存在 `camera.json`，清除地址会停止拉流。
+1. 在外部部署 [go2rtc](https://github.com/AlexxIT/go2rtc)，通过 WebUI 登录米家账号后，它会把 `V1:` token 保存在自己的配置目录；本项目不读取、不保存该 token。
+2. 在 go2rtc 的 `streams:` 中为每台设备配置 `xiaomi://<账号ID>:<区域>@<摄像头IP>?did=<设备DID>&model=<型号>`。旧型号可尝试追加 `&subtype=sd`。设备必须与 go2rtc 在同一局域网，UDP 需要放通。
+3. 应用侧使用 go2rtc 的 HLS/fMP4 输出，格式是 `http://<go2rtc地址>/api/stream.m3u8?src=<流名>&mp4`。`&mp4` 必须保留：不加时 go2rtc 只输出 TS/H264，HEVC 摄像头会得到空播放列表。
+4. 打开摄像头设备的详情面板 →「摄像头画面」→「设置地址」填入该 URL，再点「播放」。地址按设备 DID 保存在本机 `camera.json`，该文件已被 `.gitignore` 排除，不会上传。
+
+如果 go2rtc 跑在 Docker Desktop 的 host 网络里，macOS 主机可能无法直接访问它的 1984 端口，可以用 socat 之类的 TCP 代理把端口转发到本机；这种情况下应用地址里的端口相应改为代理端口即可。
 
 新消息弱提醒在「设置 → 应用功能 → 米家新消息提醒」开关（默认开启）：每 5 分钟检查一次云端布尔状态，首次观察只记基线；从「无」变「新」时弹一次原生通知，若状态一直为「新」则最多每 6 小时提醒一次。点击通知会尝试拉起 `mijia://`，未安装米家 APP 时退到 `https://home.mi.com/`。云端不提供具体内容，因此通知里只有通用文案。
 
