@@ -34,6 +34,17 @@
 
 新消息弱提醒在「设置 → 应用功能 → 米家新消息提醒」开关（默认开启）：每 5 分钟检查一次云端布尔状态，首次观察只记基线；从「无」变「新」时弹一次原生通知，若状态一直为「新」则最多每 6 小时提醒一次。点击通知会尝试拉起 `mijia://`，未安装米家 APP 时退到 `https://home.mi.com/`。云端不提供具体内容，因此通知里只有通用文案。
 
+### 人脸识别事件
+
+应用可以订阅本机 [Frigate](https://github.com/blakeblackshear/frigate) 通过 MQTT 发布的人脸识别结果，在摄像头详情的「人脸识别」模块里显示人员、置信度和时间。
+
+- Frigate 用 `xiaomi://` 或 RTSP 源读取摄像头，开启 `face_recognition.enabled: true`
+- MQTT broker 地址与端口可通过环境变量 `FRIGATE_MQTT_HOST`、`FRIGATE_MQTT_PORT` 覆盖，默认 `127.0.0.1:1883`
+- 订阅主题：`frigate/events` 与 `frigate/tracked_object_update`
+- 开关位置：「设置 → 应用功能 → 人脸识别事件」
+- 事件保存在本机 `face_events.json` 并已加入 `.gitignore`
+- 应用只保存识别文本，不保存人脸图片、Frigate token 或 MQTT 凭据
+
 ## 运行
 
 需要 macOS 11+、Python 3.10+。

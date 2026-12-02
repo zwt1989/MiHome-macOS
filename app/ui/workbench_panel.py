@@ -32,6 +32,7 @@ from app.core.service import MijiaService, format_metrics_text
 from app.ui.add_drawer import AddDrawer
 from app.ui.camera_stream_dialog import CameraStreamDialog
 from app.ui.camera_view import CameraView
+from app.ui.face_events_panel import FaceEventsPanel
 from app.ui.prop_widgets import (
     GroupSection,
     build_prop_section,
@@ -343,11 +344,13 @@ class WorkbenchPanel(QWidget):
         # 过滤已不存在的 key
         valid = {k for k, _, _ in self._module_defs}
         keys = [k for k in keys if k in valid]
-        # 升级兼容：旧配置只有 on 开关，自动补上摄像头画面模块
-        if (self._device is not None and is_camera(self._device)
-                and "camera:view" in valid and "camera:view" not in keys):
-            keys.insert(0, "camera:view")
-            workbench_store.save(detail.did, keys)
+        # 升级兼容：旧配置只有 on 开关，自动补上摄像头/人脸识别模块
+        if self._device is not None and is_camera(self._device):
+            missing = [k for k in ("camera:view", "face:events")
+                       if k in valid and k not in keys]
+            if missing:
+                keys = missing + keys
+                workbench_store.save(detail.did, keys)
         self._active_keys = keys
         self._render_workbench()
         self._refresh_btn.show()
@@ -454,10 +457,11 @@ class WorkbenchPanel(QWidget):
         Toast.info(self, "画面地址已保存" if url else "画面地址已清除", 2000)
 
     def _default_keys(self) -> list[str]:
-        # 摄像头默认展开画面模块，打开详情即可看到配置入口
-        for k, _, _ in self._module_defs:
-            if k == "camera:view":
-                return [k]
+        # 摄像头默认展开画面和人脸识别模块
+        keys = [k for k, _, _ in self._module_defs
+                if k in ("camera:view", "face:events")]
+        if keys:
+            return keys
         # 优先选择独立的 on 开关（最常用的控制方式）
         for k, _, _ in self._module_defs:
             if k == "on" or k.startswith("on-") or k.startswith("on_"):
@@ -518,6 +522,11 @@ class WorkbenchPanel(QWidget):
                 return holder
 
             self._module_builders[key] = _mk_camera
+
+            face_key = "face:events"
+            self._module_defs.append(
+                (face_key, "人脸识别", "Frigate 识别记录"))
+            self._module_builders[face_key] = lambda: FaceEventsPanel()
 
         def _desc_for_prop(p: PropInfo) -> str:
             # 区分可读只读与不可读，避免把 rw="" 的空卡当可展示项误导添加

@@ -11,6 +11,7 @@
 
 import logging
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -289,6 +290,9 @@ class MainWindow(QMainWindow):
         self._message_timer = QTimer(self)
         self._message_timer.setInterval(_MESSAGE_CHECK_INTERVAL_MS)
         self._message_timer.timeout.connect(self._on_message_tick)
+        # Frigate 人脸识别事件桥接（登录后启动）
+        self._frigate = None
+        self._last_face_notify = 0.0
 
         # 右下角小爱语音悬浮球：设备列表里存在小爱音箱才显示
         self._voice_fab = VoiceFab(self)
@@ -803,10 +807,43 @@ class MainWindow(QMainWindow):
             from app.ui.toast import Toast
             Toast.info(self, text, 4000)
 
+    # ---------- Frigate 人脸识别事件 ----------
+
+    def _start_frigate_bridge(self) -> None:
+        from app.core import face_events_store
+        from app.core.frigate_client import FrigateBridge
+
+        if not face_events_store.get_enabled():
+            return
+        if self._frigate is None:
+            self._frigate = FrigateBridge(self)
+            self._frigate.face_detected.connect(self._on_face_detected)
+        self._frigate.start()
+
+    def _on_face_detected(self, event: dict) -> None:
+        """识别结果已入库，这里只做节流通知。"""
+        now = time.monotonic()
+        if now - self._last_face_notify < 30:
+            return
+        self._last_face_notify = now
+        person = str(event.get("person") or "未知人员")
+        camera = str(event.get("camera") or "摄像头")
+        try:
+            score = float(event.get("score") or 0.0)
+        except (TypeError, ValueError):
+            score = 0.0
+        text = f"{camera} 识别到 {person}（置信度 {score * 100:.0f}%）"
+        if self._tray is not None:
+            self._tray.show_message("人脸识别", text)
+        else:
+            from app.ui.toast import Toast
+            Toast.info(self, text, 4000)
+
     def _after_login_check(self, logged_in: bool) -> None:
         if logged_in:
             self._startup_load()
             self._message_timer.start()
+            self._start_frigate_bridge()
             return
         # 关键：不能在这个回调里直接开模态登录窗。
         # 本函数是 JobExecutor 投递结果的回调（运行在投递定时器的栈上），
@@ -2756,6 +2793,11 @@ class MainWindow(QMainWindow):
             trim_working_set()
             return
         # 真正退出
+        if self._frigate is not None:
+            try:
+                self._frigate.stop()
+            except Exception:
+                pass
         if self._all_devices:
             device_cache.save(self._all_devices, self._known_power, self._metrics)
         if self._tray is not None:

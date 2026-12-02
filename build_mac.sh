@@ -67,6 +67,7 @@ JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
     --enable-plugin=pyside6 \
     --include-module=PySide6.QtMultimedia \
     --include-module=PySide6.QtMultimediaWidgets \
+    --include-module=paho.mqtt.client \
     --macos-app-name="MiHome-macOS" \
     --macos-app-version="0.5.0" \
     --macos-app-icon=app/ui/icon.icns \

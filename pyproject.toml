@@ -23,6 +23,9 @@ dependencies = [
     "numpy",
     # SiliconUI 内置组件在 Python 3.10 下需要 Self / TypeAlias 类型别名
     "typing_extensions",
+    # 人脸识别事件：订阅 Frigate 通过 MQTT 发布的识别结果
+    "paho-mqtt>=2.1.0",
+    "requests>=2.32.0",
 ]
 
 [tool.setuptools.packages.find]

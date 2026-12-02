@@ -82,3 +82,6 @@ htmlcov/
 
 # 摄像头流地址配置（开发模式运行时生成）
 camera.json
+
+# Frigate 人脸识别事件（仅本机保存）
+face_events.json
