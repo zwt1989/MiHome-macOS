@@ -38,12 +38,146 @@
 
 应用可以订阅本机 [Frigate](https://github.com/blakeblackshear/frigate) 通过 MQTT 发布的人脸识别结果，在摄像头详情的「人脸识别」模块里显示人员、置信度和时间。
 
-- Frigate 用 `xiaomi://` 或 RTSP 源读取摄像头，开启 `face_recognition.enabled: true`
+#### 服务拓扑
+
+```text
+摄像头 --UDP / xiaomi://--> go2rtc --RTSP / HLS--> MiHome（画面）
+                              |
+                              +--RTSP--> go2rtc-proxy --> Frigate --MQTT--> mosquitto --> MiHome（识别事件）
+```
+
+| 容器 | 作用 |
+| --- | --- |
+| `go2rtc` | 用 `xiaomi://` 源直连摄像头，输出 RTSP/HLS；设备需与它同局域网，UDP 放通 |
+| `go2rtc-proxy` | socat TCP 转发，把 host 网络中的 go2rtc 端口暴露给其他容器和宿主机 |
+| `mosquitto` | 本地 MQTT broker，Frigate 发布事件、MiHome 订阅 |
+| `frigate` | 读取 RTSP，跟踪 `person`，开启 `face_recognition`，Web UI 管理人脸库 |
+
+Miloco 与 micam 容器**不需要运行**：它们的许可证与本项目的 GPL 不兼容，且 `xiaomi://` 直连已覆盖取流。compose 中可用 `scale: 0` 禁用。
+
+运行组合：
+
+- 只看画面：`go2rtc` + `go2rtc-proxy`。
+- 加上人脸识别：再启动 `mosquitto` + `frigate`。
+
+#### Docker 部署示例（脱敏）
+
+下面只给结构与占位符，请把 `<...>` 和环境变量替换为本机值；**不要**把米家 token、设备 DID、账号 ID/区域、摄像头或局域网 IP、Frigate 密码、MQTT 凭据写进仓库。
+
+```yaml
+services:
+  go2rtc:
+    container_name: go2rtc
+    image: ghcr.io/alexxit/go2rtc:latest
+    privileged: true          # 仅在需要 FFmpeg 硬件转码时使用
+    restart: unless-stopped
+    network_mode: host        # xiaomi/TUTK 需要局域网 UDP 可达
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./go2rtc:/config
+
+  go2rtc-proxy:
+    container_name: go2rtc-proxy
+    image: alpine/socat:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh"]
+    command:
+      - "-c"
+      # Linux 上需加 extra_hosts: ["host.docker.internal:host-gateway"]
+      - "socat TCP-LISTEN:1984,fork,reuseaddr TCP:host.docker.internal:1984 & exec socat TCP-LISTEN:8554,fork,reuseaddr TCP:host.docker.internal:8554"
+    ports:
+      - "1985:1984"
+      - "8556:8554"
+
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/data:/mosquitto/data
+
+  frigate:
+    container_name: frigate
+    image: ghcr.io/blakeblackshear/frigate:0.18.3
+    restart: unless-stopped
+    shm_size: "512mb"
+    ports:
+      - "5001:5000"           # macOS 上 5000 常被 AirPlay 占用
+    volumes:
+      - ./frigate/config:/config
+      - ./frigate/storage:/media/frigate
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 512000000
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    depends_on:
+      - mosquitto
+      - go2rtc-proxy
+```
+
+`frigate/config/config.yml` 关键项（`camera2` 仅作示例名）：
+
+```yaml
+mqtt:
+  enabled: true
+  host: mosquitto
+  port: 1883
+  topic_prefix: frigate
+
+objects:
+  track:
+    - person
+
+face_recognition:
+  enabled: true
+
+cameras:
+  camera2:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://go2rtc-proxy:8554/camera
+          roles: [detect, record]
+    detect:
+      width: 640
+      height: 360
+      fps: 5
+
+version: 0.18-0
+```
+
+`mosquitto/config/mosquitto.conf` 最小配置：
+
+```conf
+listener 1883 0.0.0.0
+allow_anonymous true
+persistence true
+persistence_location /mosquitto/data/
+```
+
+> 若 MQTT 只在本机使用，建议改为 `listener 1883 127.0.0.1` 并设置用户名密码，避免暴露到局域网。
+
+#### 查看识别结果
+
+- Frigate Web UI：`http://<局域网地址>:5001`。在 `Faces` 管理人脸库，在 `Events` 查看识别记录（人名在 `sub_label`），`Review` 查看录像片段。
+- MiHome：摄像头详情 →「人脸识别」模块，显示最近识别的人员、置信度、摄像头与时间。
+- MQTT 主题：`frigate/events`、`frigate/tracked_object_update`；`type=face` 的更新事件带 `name`、`score`、`camera`、`timestamp`。
+- 如果已上传人脸但 `Events` 仍为空，检查画面里是否有 `person` 检测框、人脸大小和光线；可先把 `recognition_threshold` 从 `0.9` 调到约 `0.8`。
+
+#### 应用侧配置
+
 - MQTT broker 地址与端口可通过环境变量 `FRIGATE_MQTT_HOST`、`FRIGATE_MQTT_PORT` 覆盖，默认 `127.0.0.1:1883`
 - 订阅主题：`frigate/events` 与 `frigate/tracked_object_update`
 - 开关位置：「设置 → 应用功能 → 人脸识别事件」
 - 事件保存在本机 `face_events.json` 并已加入 `.gitignore`
 - 应用只保存识别文本，不保存人脸图片、Frigate token 或 MQTT 凭据
+- 识别系统通知 30 秒冷却，避免连续事件刷屏
 
 ## 运行
 
