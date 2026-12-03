@@ -175,7 +175,7 @@ persistence_location /mosquitto/data/
 - MQTT broker 地址与端口可通过环境变量 `FRIGATE_MQTT_HOST`、`FRIGATE_MQTT_PORT` 覆盖，默认 `127.0.0.1:1883`
 - 订阅主题：`frigate/events` 与 `frigate/tracked_object_update`
 - 开关位置：「设置 → 应用功能 → 人脸识别事件」
-- 识别到人脸时，由本机 macOS 语音朗读「姓名你好」（`say`，普通话女声 Tingting）。不经过米家云端，不做节流，每次识别都会播报；不上传任何文本到第三方
+- 识别到人脸时，优先让在线小爱音箱朗读「姓名你好」（`play-text`，不支持时回退 `execute-text-directive`）；云端动作失败或没有在线音箱时，自动改用本机 macOS 语音（`say`，普通话女声 Tingting）。不做节流，每次识别都会播报；本机播报不上传任何文本到第三方
 - 事件保存在本机 `face_events.json` 并已加入 `.gitignore`
 - 应用只保存识别文本，不保存人脸图片、Frigate token 或 MQTT 凭据
 - 通知与播报不做节流，每次识别都会触发

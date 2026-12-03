@@ -835,18 +835,49 @@ class MainWindow(QMainWindow):
         self._speak_greeting(person)
 
     def _speak_greeting(self, person: str) -> None:
-        """用本机语音朗读「{person}你好」。
-
-        小爱音箱的云端文本动作在实测中频繁超时/离线，问候属于即时反馈，
-        改走 macOS 本地 say，不依赖网络，也不会因设备状态被跳过。
-        """
+        """优先让小爱音箱朗读「{person}你好」，失败则回退本机语音。"""
         from app.core.voice_speak import speak
 
         greeting = f"{person}你好"
-        if speak(greeting):
-            logger.info("人脸识别语音问候（本机）：%s", greeting)
-        else:
-            logger.warning("人脸识别语音问候失败：本机语音不可用")
+        did = self._pick_speaker_did()
+        if not did:
+            logger.info("没有可用小爱音箱，改用本机语音：%s", greeting)
+            speak(greeting)
+            return
+
+        def _speak() -> None:
+            try:
+                self._service.run_action(did, "play-text", [greeting])
+            except Exception as exc:
+                logger.info("play-text 不可用，回退 execute-text-directive: %s", exc)
+                self._service.run_action(did, "execute-text-directive", [greeting])
+
+        def _fallback(exc: Exception) -> None:
+            logger.warning("小爱音箱播报失败，改用本机语音：%s", exc)
+            speak(greeting)
+
+        self._jobs.submit(
+            _speak,
+            on_success=lambda _: logger.info("人脸识别语音问候（小爱音箱）：%s", greeting),
+            on_error=_fallback,
+        )
+
+    def _pick_speaker_did(self) -> str | None:
+        """挑选播报音箱：设置里的默认音箱优先，否则第一台在线音箱。"""
+        from app.core.settings_store import get_default_speaker_did
+
+        pref = get_default_speaker_did()
+        speaker = next(
+            (d for d in self._all_devices
+             if d.did == pref and is_speaker(d) and d.online),
+            None,
+        )
+        if speaker is None:
+            speaker = next(
+                (d for d in self._all_devices if is_speaker(d) and d.online),
+                None,
+            )
+        return speaker.did if speaker else None
 
     def _after_login_check(self, logged_in: bool) -> None:
         if logged_in:
