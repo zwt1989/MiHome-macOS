@@ -11,7 +11,6 @@
 
 import logging
 import sys
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -292,8 +291,6 @@ class MainWindow(QMainWindow):
         self._message_timer.timeout.connect(self._on_message_tick)
         # Frigate 人脸识别事件桥接（登录后启动）
         self._frigate = None
-        # 按人记录上次播报/通知时间，避免不同人相隔较近时被全局节流吞掉
-        self._last_face_notify: dict[str, float] = {}
 
         # 右下角小爱语音悬浮球：设备列表里存在小爱音箱才显示
         self._voice_fab = VoiceFab(self)
@@ -822,12 +819,8 @@ class MainWindow(QMainWindow):
         self._frigate.start()
 
     def _on_face_detected(self, event: dict) -> None:
-        """识别结果已入库，这里做按人节流通知和语音问候。"""
+        """识别结果已入库，这里做通知和语音问候（不做节流）。"""
         person = str(event.get("person") or "未知人员")
-        now = time.monotonic()
-        if now - self._last_face_notify.get(person, 0.0) < 30:
-            return
-        self._last_face_notify[person] = now
         camera = str(event.get("camera") or "摄像头")
         try:
             score = float(event.get("score") or 0.0)
@@ -842,28 +835,18 @@ class MainWindow(QMainWindow):
         self._speak_greeting(person)
 
     def _speak_greeting(self, person: str) -> None:
-        """让当前在线小爱音箱朗读「{person}你好」。
+        """用本机语音朗读「{person}你好」。
 
-        音箱由 _update_voice_fab 按「首选音箱优先、否则第一台在线」选出，
-        与语音悬浮球开关无关；没有在线音箱时静默跳过。优先用 play-text
-        朗读，部分型号不支持该动作时回退到 execute-text-directive；失败
-        只记日志，避免识别频繁时反复弹错误提示。
+        小爱音箱的云端文本动作在实测中频繁超时/离线，问候属于即时反馈，
+        改走 macOS 本地 say，不依赖网络，也不会因设备状态被跳过。
         """
-        did = self._voice_did
-        if not did:
-            return
+        from app.core.voice_speak import speak
+
         greeting = f"{person}你好"
-
-        def _speak() -> None:
-            try:
-                self._service.run_action(did, "play-text", [greeting])
-            except Exception:
-                self._service.run_action(did, "execute-text-directive", [greeting])
-
-        self._jobs.submit(
-            _speak,
-            on_error=lambda exc: logger.warning("人脸识别语音问候失败: %s", exc),
-        )
+        if speak(greeting):
+            logger.info("人脸识别语音问候（本机）：%s", greeting)
+        else:
+            logger.warning("人脸识别语音问候失败：本机语音不可用")
 
     def _after_login_check(self, logged_in: bool) -> None:
         if logged_in:
