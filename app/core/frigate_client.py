@@ -122,15 +122,24 @@ class FrigateBridge(QObject):
             return None
         if after.get("label") != "person":
             return None
-        name = str(after.get("sub_label") or "").strip()
+        # Frigate 0.18 的 sub_label 是 [姓名, 置信度]；旧版本可能只是字符串
+        raw_label = after.get("sub_label")
+        if isinstance(raw_label, (list, tuple)):
+            name = str(raw_label[0] if raw_label else "").strip()
+        else:
+            name = str(raw_label or "").strip()
         if not name:
             return None
         event_id = str(after.get("id") or "")
+        score = after.get("sub_label_score") or 0.0
+        if not score and isinstance(raw_label, (list, tuple)) and len(raw_label) > 1:
+            score = raw_label[1]
         return {
-            "id": f"event:{event_id}" if event_id else "",
+            # 与 tracked_object_update 共用 track id，避免同一个人入库两次
+            "id": event_id,
             "camera": str(after.get("camera") or "camera"),
             "person": name,
-            "score": after.get("sub_label_score") or 0.0,
+            "score": score,
             "timestamp": after.get("frame_time") or 0.0,
             "snapshot": f"/api/events/{event_id}/snapshot.jpg" if event_id else "",
         }
