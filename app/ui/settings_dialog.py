@@ -493,12 +493,38 @@ class SettingsDialog(OverlayDialog):
         _sync_switch(self._face_toggle)
         face_row.addWidget(self._face_toggle)
 
+        # ── 人脸识别语音播报节流（紧随人脸识别事件，便于一起调整） ──
+        self._throttle_item, self._throttle_label, self._throttle_desc, throttle_row = \
+            self._make_item(
+                "语音播报节流",
+                "开启后，同一人员在设定时间内只通知并播报一次；关闭则每次识别都播报。"
+                "与上方「人脸识别事件」开关配合使用")
+        self._throttle_toggle = themed_switch()
+        self._throttle_toggle.setChecked(settings_store.get_face_greeting_throttle_enabled())
+        _sync_switch(self._throttle_toggle)
+        throttle_row.addWidget(self._throttle_toggle)
+        self._throttle_seconds_options = [5, 10, 15, 30, 60, 120]
+        current_seconds = settings_store.get_face_greeting_throttle_seconds()
+        if current_seconds not in self._throttle_seconds_options:
+            self._throttle_seconds_options.append(current_seconds)
+            self._throttle_seconds_options.sort()
+        self._throttle_seconds_combo = themed_combo(
+            [f"{s} 秒" for s in self._throttle_seconds_options],
+            current=f"{current_seconds} 秒")
+        self._throttle_seconds_combo.setFixedWidth(88)
+        self._throttle_seconds_combo.setEnabled(self._throttle_toggle.isChecked())
+        throttle_row.addWidget(self._throttle_seconds_combo)
+        self._throttle_toggle.toggled.connect(self._on_throttle_toggled)
+
         return self._build_scroll([
             self._autostart_item, self._speaker_item, self._tray_item,
             self._start_min_item, self._board_item, self._hide_off_item,
             self._hide_item, self._update_item, self._camera_notify_item,
-            self._face_item,
+            self._face_item, self._throttle_item,
         ])
+
+    def _on_throttle_toggled(self, checked: bool) -> None:
+        self._throttle_seconds_combo.setEnabled(checked)
 
     # ---------- 分类切换 ----------
 
@@ -814,6 +840,11 @@ class SettingsDialog(OverlayDialog):
         settings_store.set_check_update_enabled(self._update_toggle.isChecked())
         camera_store.set_notify_enabled(self._camera_notify_toggle.isChecked())
         face_events_store.set_enabled(self._face_toggle.isChecked())
+        settings_store.set_face_greeting_throttle_enabled(self._throttle_toggle.isChecked())
+        throttle_idx = self._throttle_seconds_combo.currentIndex()
+        if 0 <= throttle_idx < len(self._throttle_seconds_options):
+            settings_store.set_face_greeting_throttle_seconds(
+                self._throttle_seconds_options[throttle_idx])
         settings_store.set_theme_mode(self._pending_mode)
         # 主题色：与默认绿相同时存空串，保留"跟随默认"的语义
         accent = (self._pending_accent or "").lower()

@@ -37,6 +37,9 @@ _DEFAULTS: dict = {
     # 「对谁说话」和「调谁的音量」经常不是同一台（房间里放着歌，
     # 但语音指令想发到客厅），共用一个偏好会互相覆盖。
     "tray_audio_speaker_did": "",
+    # 人脸识别播报节流：开启时同一人在间隔内只通知/播报一次
+    "face_greeting_throttle_enabled": True,
+    "face_greeting_throttle_seconds": 30,
     "ui_scale": 1.0,    # 界面缩放个人微调乘数（叠加在软件基准缩放之上），需重启生效
     "tray_columns": 2,  # 托盘快捷窗口卡片列数：1 或 2
     "check_update_enabled": True,  # 启动时自动检查 GitHub 新版本
@@ -197,6 +200,34 @@ def get_voice_fab_enabled() -> bool:
 def set_voice_fab_enabled(value: bool) -> None:
     raw = _read_raw()
     raw["voice_fab_enabled"] = bool(value)
+    _write_raw(raw)
+
+
+def get_face_greeting_throttle_enabled() -> bool:
+    return bool(_read_raw().get("face_greeting_throttle_enabled", True))
+
+
+def set_face_greeting_throttle_enabled(value: bool) -> None:
+    raw = _read_raw()
+    raw["face_greeting_throttle_enabled"] = bool(value)
+    _write_raw(raw)
+
+
+def get_face_greeting_throttle_seconds() -> int:
+    try:
+        value = int(_read_raw().get("face_greeting_throttle_seconds", 30))
+    except (TypeError, ValueError):
+        return 30
+    return min(max(value, 1), 3600)
+
+
+def set_face_greeting_throttle_seconds(value: int) -> None:
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError):
+        seconds = 30
+    raw = _read_raw()
+    raw["face_greeting_throttle_seconds"] = min(max(seconds, 1), 3600)
     _write_raw(raw)
 
 

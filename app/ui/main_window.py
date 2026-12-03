@@ -11,6 +11,7 @@
 
 import logging
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -291,6 +292,8 @@ class MainWindow(QMainWindow):
         self._message_timer.timeout.connect(self._on_message_tick)
         # Frigate 人脸识别事件桥接（登录后启动）
         self._frigate = None
+        # 按人记录上次通知时间；节流开关与间隔由设置界面控制
+        self._last_face_notify: dict[str, float] = {}
 
         # 右下角小爱语音悬浮球：设备列表里存在小爱音箱才显示
         self._voice_fab = VoiceFab(self)
@@ -819,8 +822,16 @@ class MainWindow(QMainWindow):
         self._frigate.start()
 
     def _on_face_detected(self, event: dict) -> None:
-        """识别结果已入库，这里做通知和语音问候（不做节流）。"""
+        """识别结果已入库，按设置节流后做通知和语音问候。"""
+        from app.core import settings_store
+
         person = str(event.get("person") or "未知人员")
+        if settings_store.get_face_greeting_throttle_enabled():
+            now = time.monotonic()
+            interval = settings_store.get_face_greeting_throttle_seconds()
+            if now - self._last_face_notify.get(person, 0.0) < interval:
+                return
+            self._last_face_notify[person] = now
         camera = str(event.get("camera") or "摄像头")
         try:
             score = float(event.get("score") or 0.0)
