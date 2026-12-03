@@ -821,7 +821,7 @@ class MainWindow(QMainWindow):
         self._frigate.start()
 
     def _on_face_detected(self, event: dict) -> None:
-        """识别结果已入库，这里只做节流通知。"""
+        """识别结果已入库，这里做节流通知和语音问候。"""
         now = time.monotonic()
         if now - self._last_face_notify < 30:
             return
@@ -838,6 +838,31 @@ class MainWindow(QMainWindow):
         else:
             from app.ui.toast import Toast
             Toast.info(self, text, 4000)
+        self._speak_greeting(person)
+
+    def _speak_greeting(self, person: str) -> None:
+        """让当前在线小爱音箱朗读「{person}你好」。
+
+        音箱由 _update_voice_fab 按「首选音箱优先、否则第一台在线」选出，
+        与语音悬浮球开关无关；没有在线音箱时静默跳过。优先用 play-text
+        朗读，部分型号不支持该动作时回退到 execute-text-directive；失败
+        只记日志，避免识别频繁时反复弹错误提示。
+        """
+        did = self._voice_did
+        if not did:
+            return
+        greeting = f"{person}你好"
+
+        def _speak() -> None:
+            try:
+                self._service.run_action(did, "play-text", [greeting])
+            except Exception:
+                self._service.run_action(did, "execute-text-directive", [greeting])
+
+        self._jobs.submit(
+            _speak,
+            on_error=lambda exc: logger.warning("人脸识别语音问候失败: %s", exc),
+        )
 
     def _after_login_check(self, logged_in: bool) -> None:
         if logged_in:
