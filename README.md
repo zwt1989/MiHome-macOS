@@ -173,7 +173,8 @@ persistence_location /mosquitto/data/
 #### 应用侧配置
 
 - MQTT broker 地址与端口可通过环境变量 `FRIGATE_MQTT_HOST`、`FRIGATE_MQTT_PORT` 覆盖，默认 `127.0.0.1:1883`
-- 订阅主题：`frigate/events` 与 `frigate/tracked_object_update`
+- 订阅主题：`frigate/events` 与 `frigate/tracked_object_update`；除人脸识别外，也会把 `teddy bear` 检测作为「玩偶熊」播报（在 `app/core/frigate_client.py` 的 `_OBJECT_NAMES` 中映射，可按需增删）
+- Frigate 的 Faces 页面只支持识别人脸，不能上传玩偶照片做对比；玩偶走物体检测事件，不需要上传照片
 - 开关位置：「设置 → 应用功能 → 人脸识别事件」
 - 识别到人脸时，优先让在线小爱音箱朗读「姓名你好」（`play-text`，不支持时回退 `execute-text-directive`）；云端动作失败或没有在线音箱时，自动改用本机 macOS 语音（`say`，普通话女声 Tingting）。本机播报不上传任何文本到第三方
 - 事件保存在本机 `face_events.json` 并已加入 `.gitignore`

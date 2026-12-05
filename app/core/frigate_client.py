@@ -19,11 +19,17 @@ from app.core import face_events_store
 _TOPIC_EVENTS = "frigate/events"
 _TOPIC_TRACKED = "frigate/tracked_object_update"
 
+# Frigate 物体标签 -> 播报名称；只接入需要问候的物体，避免所有检测都播报
+_OBJECT_NAMES = {
+    "teddy bear": "玩偶熊",
+}
+
 
 class FrigateBridge(QObject):
-    """订阅 Frigate MQTT 事件并抛出 face_detected 信号。"""
+    """订阅 Frigate MQTT 事件并抛出识别信号。"""
 
     face_detected = Signal(dict)
+    object_detected = Signal(dict)
     status_changed = Signal(str)
 
     def __init__(self, parent=None):
@@ -90,12 +96,17 @@ class FrigateBridge(QObject):
             event = self._from_tracked(payload)
         elif message.topic.endswith("/events"):
             event = self._from_event(payload)
+            if event is None:
+                event = self._from_object_event(payload)
         if event is None:
             return
 
         # 持久化负责去重；写入成功才通知 UI，避免重复 Toast
         if face_events_store.add_event(event):
-            self.face_detected.emit(event)
+            if event.get("kind") == "object":
+                self.object_detected.emit(event)
+            else:
+                self.face_detected.emit(event)
 
     @staticmethod
     def _from_tracked(payload: dict) -> dict | None:
@@ -142,4 +153,26 @@ class FrigateBridge(QObject):
             "score": score,
             "timestamp": after.get("frame_time") or 0.0,
             "snapshot": f"/api/events/{event_id}/snapshot.jpg" if event_id else "",
+        }
+
+    @staticmethod
+    def _from_object_event(payload: dict) -> dict | None:
+        if not isinstance(payload, dict) or payload.get("type") == "end":
+            return None
+        after = payload.get("after") or {}
+        if not isinstance(after, dict):
+            return None
+        label = str(after.get("label") or "").strip()
+        name = _OBJECT_NAMES.get(label)
+        if not name:
+            return None
+        event_id = str(after.get("id") or "")
+        return {
+            "id": f"object:{event_id}" if event_id else "",
+            "camera": str(after.get("camera") or "camera"),
+            "person": name,
+            "score": after.get("score") or 0.0,
+            "timestamp": after.get("frame_time") or 0.0,
+            "snapshot": f"/api/events/{event_id}/snapshot.jpg" if event_id else "",
+            "kind": "object",
         }

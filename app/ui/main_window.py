@@ -819,6 +819,7 @@ class MainWindow(QMainWindow):
         if self._frigate is None:
             self._frigate = FrigateBridge(self)
             self._frigate.face_detected.connect(self._on_face_detected)
+            self._frigate.object_detected.connect(self._on_face_detected)
         self._frigate.start()
 
     def _on_face_detected(self, event: dict) -> None:
@@ -839,7 +840,7 @@ class MainWindow(QMainWindow):
             score = 0.0
         text = f"{camera} 识别到 {person}（置信度 {score * 100:.0f}%）"
         if self._tray is not None:
-            self._tray.show_message("人脸识别", text)
+            self._tray.show_message("识别提醒", text)
         else:
             from app.ui.toast import Toast
             Toast.info(self, text, 4000)
