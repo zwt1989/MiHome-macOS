@@ -21,7 +21,7 @@ _TOPIC_TRACKED = "frigate/tracked_object_update"
 
 # Frigate 物体标签 -> 播报名称；只接入需要问候的物体，避免所有检测都播报
 _OBJECT_NAMES = {
-    "teddy bear": "玩偶熊",
+    "teddy bear": "小小",
 }
 
 
